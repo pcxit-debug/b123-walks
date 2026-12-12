@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -112,6 +112,8 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en-GB">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500});gtag('js',new Date());gtag('config','G-622MWL3L8K');" }} />
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-622MWL3L8K" />
         <HeadContent />
       </head>
       <body>
@@ -120,6 +122,29 @@ function RootShell({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
+}
+
+function AnalyticsConsent() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("pcx-ga-consent"); } catch { /* storage can be blocked */ }
+    const apply = (value: "granted" | "denied") => {
+      try { localStorage.setItem("pcx-ga-consent", value); } catch { /* storage can be blocked */ }
+      const send = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+      if (send) send("consent", "update", { analytics_storage: value, ad_storage: "denied" });
+    };
+    if (saved === "granted" || saved === "denied") { apply(saved); return; }
+    setOpen(true);
+  }, []);
+  if (!open) return null;
+  const choose = (value: "granted" | "denied") => {
+    try { localStorage.setItem("pcx-ga-consent", value); } catch { /* storage can be blocked */ }
+    const send = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+    if (send) send("consent", "update", { analytics_storage: value, ad_storage: "denied" });
+    setOpen(false);
+  };
+  return <div role="dialog" aria-label="Analytics cookies" style={{ position: "fixed", bottom: "1rem", left: "1rem", right: "1rem", zIndex: 20, maxWidth: "26rem", background: "#1b2c4a", color: "#fff", padding: "1rem", borderRadius: "12px" }}><p style={{ marginTop: 0 }}>We use a cookie to count visits. Analytics stays off until you accept.</p><button type="button" onClick={() => choose("granted")}>Accept</button> <button type="button" onClick={() => choose("denied")}>Reject</button></div>;
 }
 
 function RootComponent() {
@@ -136,6 +161,7 @@ function RootComponent() {
         <SiteFooter />
       </div>
       <Toaster />
+      <AnalyticsConsent />
     </QueryClientProvider>
   );
 }
